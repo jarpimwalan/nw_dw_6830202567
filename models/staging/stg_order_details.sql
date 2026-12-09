@@ -1,13 +1,13 @@
 select
-    id as order_detail_id,
+    'current'           as source_system,
+    id                  as order_detail_id,
     order_id,
     product_id,
     quantity,
     unit_price,
-    cast(discount as decimal(18, 4)) as discount,
+    cast(discount as decimal(5, 2))                                 as discount,
     status_id,
-    try_cast(date_allocated as date) as date_allocated,
+    cast(strptime(date_allocated,   '%m/%d/%Y %H:%M:%S') as date)   as date_allocated,
     purchase_order_id,
-    inventory_id,
-    'current' as source_system
+    inventory_id
 from {{ source('raw', 'order_details') }}

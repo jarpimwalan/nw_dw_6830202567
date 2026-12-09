@@ -1,20 +1,7 @@
 select
-    id as supplier_id,
-    company as supplier_company,
-    last_name,
-    first_name,
-    email_address,
-    job_title,
-    business_phone,
-    home_phone,
-    mobile_phone,
-    fax_number,
-    address,
+    id          as supplier_id,
+    company     as supplier_company,
     city,
     state_province,
-    zip_postal_code,
-    country_region,
-    web_page,
-    notes,
-    attachments
-from {{ source('raw', 'suppliers') }}
+    country_region
+from {{source('raw', 'suppliers')}}

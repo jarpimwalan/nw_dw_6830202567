@@ -1,13 +1,13 @@
 select
-    id as order_detail_id,
+    'legacy'            as source_system,
+    id                  as legacy_order_details_id,
     order_id,
     product_id,
     quantity,
     unit_price,
-    cast(discount as decimal(18, 4)) as discount,
+    discount,
     status_id,
-    try_cast(date_allocated as date) as date_allocated,
+    date_allocated,
     purchase_order_id,
     inventory_id,
-    'legacy' as source_system
 from {{ source('raw', 'legacy_order_details') }}

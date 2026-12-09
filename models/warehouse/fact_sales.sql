@@ -1,52 +1,50 @@
+-- grain: 1 แถว = สินค้า 1 รายการในใบสั่งซื้อ 1 ใบ
 with order_details as (
-    select *
-    from {{ ref('stg_order_details') }}
+-- รวมรายการสินค้าของ 2 ระบบ (stg_order_details และ stg_legacy_order_details)
+    select * from {{ ref('stg_order_details') }}
 
     union all
 
-    select *
-    from {{ ref('stg_legacy_order_details') }}
+    select * from {{ ref('stg_legacy_order_details') }}
 ),
+
 orders as (
-    select *
-    from {{ ref('stg_orders') }}
+-- รวมหัวใบสั่งซื้อของ 2 ระบบ (stg_orders และ stg_legacy_orders)
+    select * from {{ ref('stg_orders') }}
 
     union all
 
-    select *
-    from {{ ref('stg_legacy_orders') }}
+    select * from {{ ref('stg_legacy_orders') }}
 )
 
 select
-    cast(strftime(o.order_date, '%Y%m%d') as integer) as order_date_key,
-    c.customer_key,
-    e.employee_key,
-    p.product_key,
-    coalesce(sh.shipper_key, 0) as shipper_key,
-    d.source_system,
-    d.order_id,
-    d.quantity,
-    d.unit_price,
-    d.discount,
-    d.quantity * d.unit_price * (1 - d.discount) as net_amount,
-    d.status_id,
-    d.date_allocated,
-    d.purchase_order_id,
-    d.inventory_id,
-    o.shipped_date,
-    o.paid_date,
-    current_timestamp as insertion_timestamp
-from order_details as d
-inner join orders as o
-    on d.source_system = o.source_system
-    and d.order_id = o.order_id
-inner join {{ ref('dim_date') }} as dt
-    on o.order_date = dt.date_actual
-inner join {{ ref('dim_customer') }} as c
-    on o.customer_id = c.customer_id
-inner join {{ ref('dim_employee') }} as e
-    on o.employee_id = e.employee_id
-inner join {{ ref('dim_product') }} as p
-    on d.product_id = p.product_id
-left join {{ ref('dim_shipper') }} as sh
-    on o.shipper_id = sh.shipper_id
+-- คีย์ไป dimension (5 คอลัมน์)
+cast(strftime(o.order_date, '%Y%m%d') as integer) as order_date_key,
+dc.customer_key,
+de.employee_key,
+dp.product_key,
+coalesce(ds.shipper_key, 0) as shipper_key,
+-- degenerate dimension (2 คอลัมน์)
+od.source_system,
+od.order_id,
+-- ตัววัด (4 คอลัมน์)
+od.quantity,
+od.unit_price,
+od.discount,
+od.quantity * od.unit_price * (1 - od.discount) as net_amount,
+-- รายละเอียดอื่น (7 คอลัมน์)
+od.status_id,
+od.date_allocated,
+od.purchase_order_id,
+od.inventory_id,
+o.shipped_date,
+o.paid_date,
+current_timestamp                                   as insertion_timestamp
+from order_details od
+join orders o
+    on od.order_id      = o.order_id
+    and od.source_system = o.source_system
+left join {{ ref('dim_customer') }} dc on o.customer_id = dc.customer_id
+left join {{ ref('dim_employee') }} de on o.employee_id = de.employee_id
+left join {{ ref('dim_product') }} dp on od.product_id = dp.product_id
+left join {{ ref('dim_shipper') }} ds on o.shipper_id  = ds.shipper_id

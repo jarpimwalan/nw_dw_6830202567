@@ -1,4 +1,4 @@
-select distinct
+select
     id          as employee_id,
     company,
     last_name,
