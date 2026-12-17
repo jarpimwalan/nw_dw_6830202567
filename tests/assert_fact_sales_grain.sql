@@ -1,7 +1,8 @@
-select source_system, order_id, product_key, count(*) as row_count
-from {{ ref('fact_sales') }}
-group by
+select
     source_system,
     order_id,
-    product_key
-having count(*) > 1
+    quantity,
+    unit_price,
+    net_amount
+from {{ ref('fact_sales') }}
+where net_amount < 0
